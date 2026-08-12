@@ -4,9 +4,10 @@ import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
+import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
 
 @Controller('payments')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 

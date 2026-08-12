@@ -1,7 +1,6 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsString } from 'class-validator';
 
 export class CreateOrderDto {
-  @IsOptional()
   @IsString()
-  shippingAddress?: string;
+  addressId?: string;
 }

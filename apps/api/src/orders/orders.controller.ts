@@ -11,7 +11,7 @@ import {
 
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+
 import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 
 @Controller('orders')
@@ -19,32 +19,27 @@ import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
+  // Customer creates order
   @Post()
   create(@Req() req: any, @Body() dto: CreateOrderDto) {
     return this.ordersService.create(req.user.id, dto);
   }
 
+  // Customer gets own orders
   @Get()
   findAll(@Req() req: any) {
     return this.ordersService.findAll(req.user.id);
   }
 
+  // Customer gets own order
   @Get(':id')
   findOne(@Req() req: any, @Param('id') id: string) {
     return this.ordersService.findOne(req.user.id, id);
   }
 
+  // Customer cancels own eligible order
   @Patch(':id/cancel')
   cancel(@Req() req: any, @Param('id') id: string) {
     return this.ordersService.cancel(req.user.id, id);
-  }
-
-  @Patch(':id/status')
-  updateStatus(
-    @Req() req: any,
-    @Param('id') id: string,
-    @Body() dto: UpdateOrderStatusDto,
-  ) {
-    return this.ordersService.updateStatus(req.user.id, id, dto.status);
   }
 }

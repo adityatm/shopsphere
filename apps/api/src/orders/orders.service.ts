@@ -35,7 +35,19 @@ export class OrdersService {
         throw new BadRequestException('Cart is empty');
       }
 
-      // 2. Validate inventory
+      // 2. Validate shipping address
+      const address = await tx.address.findFirst({
+        where: {
+          id: dto.addressId,
+          userId,
+        },
+      });
+
+      if (!address) {
+        throw new NotFoundException('Shipping address not found');
+      }
+
+      // 3. Validate inventory
       for (const item of cart.items) {
         const inventory = await tx.inventory.findUnique({
           where: {
@@ -58,25 +70,25 @@ export class OrdersService {
         }
       }
 
-      // 3. Calculate subtotal
+      // 4. Calculate subtotal
       const subtotal = cart.items.reduce((sum, item) => {
         return sum + Number(item.price) * item.quantity;
       }, 0);
 
-      // 4. Shipping
+      // 5. Shipping
       const shippingAmount = subtotal >= 1000 ? 0 : 100;
 
-      // 5. Tax
+      // 6. Tax
       const taxAmount = subtotal * 0.18;
 
-      // 6. Discount
+      // 7. Discount
       const discountAmount = 0;
 
-      // 7. Total
+      // 8. Total
       const totalAmount =
         subtotal + shippingAmount + taxAmount - discountAmount;
 
-      // 8. Create order
+      // 9. Create order
       const order = await tx.order.create({
         data: {
           userId,
@@ -86,6 +98,20 @@ export class OrdersService {
           taxAmount,
           discountAmount,
           totalAmount,
+
+          shippingAddress: {
+            create: {
+              firstName: address.firstName,
+              lastName: address.lastName,
+              phone: address.phone,
+              addressLine1: address.addressLine1,
+              addressLine2: address.addressLine2,
+              city: address.city,
+              state: address.state,
+              postalCode: address.postalCode,
+              country: address.country,
+            },
+          },
 
           items: {
             create: cart.items.map((item) => ({
@@ -100,6 +126,7 @@ export class OrdersService {
         },
 
         include: {
+          shippingAddress: true,
           items: {
             include: {
               product: true,
@@ -108,7 +135,7 @@ export class OrdersService {
         },
       });
 
-      // 9. Reserve inventory
+      // 10. Reserve inventory
       for (const item of cart.items) {
         const inventory = await tx.inventory.findUnique({
           where: {
@@ -143,7 +170,7 @@ export class OrdersService {
         });
       }
 
-      // 10. Clear cart
+      // 11. Clear cart
       await tx.cartItem.deleteMany({
         where: {
           cartId: cart.id,
@@ -160,6 +187,7 @@ export class OrdersService {
         userId,
       },
       include: {
+        shippingAddress: true,
         items: {
           include: {
             product: {
@@ -183,6 +211,7 @@ export class OrdersService {
         userId,
       },
       include: {
+        shippingAddress: true,
         items: {
           include: {
             product: {
@@ -304,6 +333,7 @@ export class OrdersService {
           status: 'CANCELLED',
         },
         include: {
+          shippingAddress: true,
           items: {
             include: {
               product: true,
@@ -418,6 +448,7 @@ export class OrdersService {
           status,
         },
         include: {
+          shippingAddress: true,
           items: {
             include: {
               product: true,

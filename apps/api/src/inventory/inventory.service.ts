@@ -173,7 +173,7 @@ export class InventoryService {
           inventoryId: inventory.id,
           type: InventoryMovementType.IN,
           quantity: dto.quantity,
-          note: 'Stock increased',
+          note: dto.note,
         },
       });
 
@@ -238,7 +238,7 @@ export class InventoryService {
           inventoryId: inventory.id,
           type: InventoryMovementType.OUT,
           quantity: dto.quantity,
-          note: 'Stock decreased',
+          note: dto.note,
         },
       });
 

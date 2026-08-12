@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PermissionsGuard } from './guards/permissions.guard';
+import { Permissions } from './decorators/permissions.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -19,8 +21,18 @@ export class AuthController {
   }
 
   @Get('profile')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   profile(@Req() req: any) {
     return req.user;
+  }
+
+  @Get('admin/permission-test')
+  @UseGuards(PermissionsGuard)
+  @Permissions('order:read')
+  permissionTest(@Req() req: any) {
+    return {
+      message: 'Permission access granted',
+      user: req.user,
+    };
   }
 }

@@ -10,6 +10,12 @@ import { InventoryModule } from './inventory/inventory.module';
 import { CartModule } from './cart/cart.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
+import { AddressModule } from './address/address.module';
+import { AdminProductsModule } from './admin-products/admin-products.module';
+import { AdminInventoryModule } from './admin-inventory/admin-inventory.module';
+import { AdminDashboardModule } from './admin/dashboard/admin-dashboard.module';
+import { AdminOrdersModule } from './admin/orders/admin-orders.module';
+import { AdminUsersModule } from './admin/users/admin-users.module';
 
 @Module({
   imports: [
@@ -26,6 +32,12 @@ import { PaymentsModule } from './payments/payments.module';
     CartModule,
     OrdersModule,
     PaymentsModule,
+    AddressModule,
+    AdminOrdersModule,
+    AdminProductsModule,
+    AdminInventoryModule,
+    AdminDashboardModule,
+    AdminUsersModule,
   ],
 })
 export class AppModule {}

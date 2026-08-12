@@ -15,6 +15,7 @@ import { CartService } from './cart.service';
 import { AddToCartDto } from './dto/add-to-cart.dto';
 import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 import { UpdateCartItemDto } from './dto/update-cart-item.dto';
+import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -27,19 +28,19 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Post('items')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   addToCart(@Req() req: AuthenticatedRequest, @Body() dto: AddToCartDto) {
     return this.cartService.addToCart(req.user.id, dto);
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   getcart(@Req() req: AuthenticatedRequest) {
     return this.cartService.getCart(req.user.id);
   }
 
   @Patch('items/:productId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   updateCartItem(
     @Req() req: AuthenticatedRequest,
     @Param('productId') productId: string,
@@ -49,7 +50,7 @@ export class CartController {
   }
 
   @Delete('items/:productId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   removeCartItem(
     @Req() req: AuthenticatedRequest,
     @Param('productId') productId: string,
@@ -58,7 +59,7 @@ export class CartController {
   }
 
   @Delete()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
   clearCart(@Req() req: AuthenticatedRequest) {
     return this.cartService.clearCart(req.user.id);
   }
