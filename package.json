@@ -20,5 +20,13 @@
     "url": "https://github.com/adityatm/shopsphere/issues"
   },
   "homepage": "https://github.com/adityatm/shopsphere#readme",
-  "description": "Production-ready E-commerce Platform"
+  "description": "Production-ready E-commerce Platform",
+  "packageManager": "pnpm@11.17.0+sha512.cca3cea332ad254bb84145f966d19f4879615210346fc92c79a047f23a0d7b3cca3c3792f0076ba1f1831d277efbcf0a9119b31a9a60eca7fb3d6231f331ef72",
+  "dependencies": {
+    "@nestjs/platform-express": "^11.1.28",
+    "multer": "^2.2.0"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.2.0"
+  }
 }
