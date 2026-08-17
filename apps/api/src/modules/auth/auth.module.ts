@@ -8,16 +8,20 @@ import { UsersModule } from '../users/users.module';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { MailModule } from '../mail/mail.module';
+import { SmsModule } from '../sms/sms.module';
 
 @Module({
   imports: [
+    MailModule,
+    SmsModule,
     UsersModule,
     PassportModule,
     ConfigModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'shopsphere_super_secret_key',
       signOptions: {
-        expiresIn: '15m',
+        expiresIn: '1hr',
       },
     }),
   ],

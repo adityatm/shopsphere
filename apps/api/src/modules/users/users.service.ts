@@ -7,11 +7,28 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: Prisma.UserCreateInput) {
+    const customerRole = await this.prisma.role.findUnique({
+      where: {
+        name: 'CUSTOMER',
+      },
+    });
+
+    if (!customerRole) {
+      throw new NotFoundException('CUSTOMER role not found');
+    }
     return this.prisma.user.create({
-      data,
+      data: {
+        ...data,
+        roleRelation: {
+          connect: {
+            id: customerRole.id,
+          },
+        },
+      },
       select: {
         id: true,
         email: true,
+        phone: true,
         firstName: true,
         lastName: true,
         isActive: true,
@@ -27,15 +44,30 @@ export class UsersService {
     });
   }
 
+  async findByPhone(phone: string) {
+    return this.prisma.user.findUnique({
+      where: { phone },
+    });
+  }
+
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
         id: true,
         email: true,
+        phone: true,
         firstName: true,
         lastName: true,
         isActive: true,
+        roleId: true,
+        roleRelation: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+          },
+        },
         createdAt: true,
         updatedAt: true,
       },

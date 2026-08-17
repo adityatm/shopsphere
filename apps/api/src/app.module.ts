@@ -16,6 +16,7 @@ import { AdminInventoryModule } from './admin-inventory/admin-inventory.module';
 import { AdminDashboardModule } from './admin/dashboard/admin-dashboard.module';
 import { AdminOrdersModule } from './admin/orders/admin-orders.module';
 import { AdminUsersModule } from './admin/users/admin-users.module';
+import { AdminPaymentsModule } from './admin/payments/admin-payments.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { AdminUsersModule } from './admin/users/admin-users.module';
     AdminInventoryModule,
     AdminDashboardModule,
     AdminUsersModule,
+    AdminPaymentsModule,
   ],
 })
 export class AppModule {}

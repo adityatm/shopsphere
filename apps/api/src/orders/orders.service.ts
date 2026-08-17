@@ -13,6 +13,17 @@ export class OrdersService {
 
   async create(userId: string, dto: CreateOrderDto) {
     return this.prisma.$transaction(async (tx) => {
+      const existingPendingOrder = await tx.order.findFirst({
+        where: {
+          userId,
+          status: 'PENDING',
+        },
+      });
+
+      if (existingPendingOrder) {
+        throw new BadRequestException('You already have a pending order');
+      }
+
       // 1. Find user's cart
       const cart = await tx.cart.findUnique({
         where: {
@@ -72,7 +83,9 @@ export class OrdersService {
 
       // 4. Calculate subtotal
       const subtotal = cart.items.reduce((sum, item) => {
-        return sum + Number(item.price) * item.quantity;
+        const price = item.product.salePrice ?? item.product.price;
+
+        return sum + Number(price) * item.quantity;
       }, 0);
 
       // 5. Shipping
@@ -114,14 +127,19 @@ export class OrdersService {
           },
 
           items: {
-            create: cart.items.map((item) => ({
-              productId: item.productId,
-              productName: item.product.name,
-              sku: item.product.sku,
-              price: item.price,
-              quantity: item.quantity,
-              total: Number(item.price) * item.quantity,
-            })),
+            create: cart.items.map((item) => {
+              const price = item.product.salePrice ?? item.product.price;
+
+              return {
+                productId: item.productId,
+                cartItemId: item.id,
+                productName: item.product.name,
+                sku: item.product.sku,
+                price,
+                quantity: item.quantity,
+                total: Number(price) * item.quantity,
+              };
+            }),
           },
         },
 
@@ -169,13 +187,6 @@ export class OrdersService {
           },
         });
       }
-
-      // 11. Clear cart
-      await tx.cartItem.deleteMany({
-        where: {
-          cartId: cart.id,
-        },
-      });
 
       return order;
     });
@@ -352,21 +363,30 @@ export class OrdersService {
           id,
           userId,
         },
-        include: {
-          items: true,
-        },
       });
 
       if (!order) {
         throw new NotFoundException('Order not found');
       }
 
+      // Customer cannot manually confirm an order.
+      if (status === OrderStatus.CONFIRMED) {
+        throw new BadRequestException(
+          'Order can only be confirmed after successful payment',
+        );
+      }
+
       const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-        PENDING: ['CONFIRMED', 'CANCELLED'],
-        CONFIRMED: ['PROCESSING', 'CANCELLED'],
-        PROCESSING: ['SHIPPED', 'CANCELLED'],
-        SHIPPED: ['DELIVERED'],
+        PENDING: [OrderStatus.CANCELLED],
+
+        CONFIRMED: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+
+        PROCESSING: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+
+        SHIPPED: [OrderStatus.DELIVERED],
+
         DELIVERED: [],
+
         CANCELLED: [],
       };
 
@@ -376,79 +396,18 @@ export class OrdersService {
         );
       }
 
-      if (order.status === 'CANCELLED') {
-        throw new BadRequestException(
-          'Cancelled order status cannot be changed',
-        );
-      }
-
-      if (order.status === 'DELIVERED') {
-        throw new BadRequestException(
-          'Delivered order status cannot be changed',
-        );
-      }
-
-      // Confirm order → deduct stock
-      if (status === 'CONFIRMED' && order.status === 'PENDING') {
-        for (const item of order.items) {
-          const inventory = await tx.inventory.findUnique({
-            where: {
-              productId: item.productId,
-            },
-          });
-
-          if (!inventory) {
-            throw new NotFoundException(
-              `Inventory not found for product ${item.productName}`,
-            );
-          }
-
-          if (inventory.reservedQuantity < item.quantity) {
-            throw new BadRequestException(
-              `Reserved stock is insufficient for ${item.productName}`,
-            );
-          }
-
-          if (inventory.quantity < item.quantity) {
-            throw new BadRequestException(
-              `Stock is insufficient for ${item.productName}`,
-            );
-          }
-
-          await tx.inventory.update({
-            where: {
-              id: inventory.id,
-            },
-            data: {
-              quantity: {
-                decrement: item.quantity,
-              },
-              reservedQuantity: {
-                decrement: item.quantity,
-              },
-            },
-          });
-
-          await tx.inventoryMovement.create({
-            data: {
-              inventoryId: inventory.id,
-              type: 'OUT',
-              quantity: item.quantity,
-              note: `Order ${order.id} confirmed`,
-            },
-          });
-        }
-      }
-
       return tx.order.update({
         where: {
           id: order.id,
         },
+
         data: {
           status,
         },
+
         include: {
           shippingAddress: true,
+
           items: {
             include: {
               product: true,

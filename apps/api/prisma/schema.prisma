@@ -9,6 +9,7 @@ datasource db {
 model User {
   id        String  @id @default(cuid())
   email     String  @unique
+  phone     String? @unique
   password  String
   firstName String
   lastName  String?
@@ -20,9 +21,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cart      Cart?
-  orders    Order[]
-  addresses Address[]
+  cart              Cart?
+  orders            Order[]
+  addresses         Address[]
+  passwordResetOtps PasswordResetOtp[]
 }
 
 model Role {
@@ -62,6 +64,40 @@ model RolePermission {
   @@unique([roleId, permissionId])
   @@index([roleId])
   @@index([permissionId])
+}
+
+model PasswordResetOtp {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  channel OtpChannel
+
+  identifier String
+
+  otpHash String
+
+  expiresAt DateTime
+
+  attempts Int @default(0)
+
+  verifiedAt DateTime?
+
+  resetTokenHash      String?
+  resetTokenExpiresAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([identifier])
+  @@index([expiresAt])
+  @@index([resetTokenHash])
+}
+
+enum OtpChannel {
+  EMAIL
+  SMS
 }
 
 model Category {
@@ -168,16 +204,19 @@ model Cart {
 }
 
 model CartItem {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   cartId    String
   productId String
-  quantity  Int      @default(1)
-  price     Decimal  @db.Decimal(12, 2)
+  quantity  Int     @default(1)
+  price     Decimal @db.Decimal(12, 2)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  orderItems OrderItem[]
 
   @@unique([cartId, productId])
   @@index([cartId])
@@ -204,17 +243,20 @@ model Order {
 }
 
 model OrderItem {
-  id          String  @id @default(cuid())
-  orderId     String
-  productId   String
+  id         String  @id @default(cuid())
+  orderId    String
+  productId  String
+  cartItemId String?
+
   productName String
   sku         String?
   price       Decimal @db.Decimal(10, 2)
   quantity    Int
   total       Decimal @db.Decimal(10, 2)
 
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product  Product   @relation(fields: [productId], references: [id])
+  cartItem CartItem? @relation(fields: [cartItemId], references: [id], onDelete: SetNull)
 }
 
 enum OrderStatus {
@@ -242,6 +284,8 @@ model Payment {
   razorpayPaymentId String? @unique
   razorpaySignature String?
 
+  refunds Refund[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -251,6 +295,35 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   REFUNDED
+}
+
+model Refund {
+  id String @id @default(cuid())
+
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  amount Decimal @db.Decimal(12, 2)
+
+  status RefundStatus @default(PENDING)
+
+  razorpayRefundId String? @unique
+
+  receipt String? @unique
+
+  reason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([paymentId])
+  @@index([status])
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
 }
 
 model Address {

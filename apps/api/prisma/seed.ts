@@ -40,6 +40,10 @@ const permissions = [
   // Users
   ['user:read', 'View users'],
   ['user:update', 'Update users'],
+
+  // Payments
+  ['payments:read', 'View payments'],
+  ['payments:refund', 'Process payment refunds'],
 ];
 
 const roles = [
@@ -158,9 +162,11 @@ async function main() {
     'order:read',
     'user:read',
     'user:update',
+    'payments:read',
   ]);
 
-  console.log('RBAC seed completed.');
+  // 9. Customer
+  await assignPermissions('CUSTOMER', ['product:read', 'category:read']);
 }
 
 async function assignPermissions(roleName: string, permissionNames: string[]) {

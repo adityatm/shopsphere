@@ -4,12 +4,23 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { VerifyPasswordResetDto } from './dto/verify-password-reset.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { randomInt, randomUUID } from 'crypto';
+import { MailService } from '../mail/mail.service';
+import { SmsService } from '../sms/sms.service';
+import { OtpChannel } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+    private readonly smsService: SmsService,
   ) {}
 
   // Generate a JWT access token for the authenticated user
@@ -28,10 +39,18 @@ export class AuthService {
       throw new BadRequestException('Email already exists');
     }
 
+    if (dto.phone) {
+      const existingPhone = await this.usersService.findByPhone(dto.phone);
+
+      if (existingPhone) {
+        throw new BadRequestException('Phone number already exists');
+      }
+    }
     const hashedPassword = await bcrypt.hash(dto.password, 10);
 
     const user = await this.usersService.create({
       email: dto.email,
+      phone: dto.phone,
       password: hashedPassword,
       firstName: dto.firstName,
       lastName: dto.lastName,
@@ -66,6 +85,213 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
       },
+    };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const { identifier, channel } = dto;
+
+    const user =
+      channel === OtpChannel.EMAIL
+        ? await this.prisma.user.findUnique({
+            where: {
+              email: identifier,
+            },
+          })
+        : await this.prisma.user.findUnique({
+            where: {
+              phone: identifier,
+            },
+          });
+
+    // Generic response
+    if (!user) {
+      return {
+        message: 'If the account exists, an OTP has been sent.',
+      };
+    }
+
+    // SMS requested but phone is not available
+    if (channel === OtpChannel.SMS && !user.phone) {
+      return {
+        message: 'If the account exists, an OTP has been sent.',
+      };
+    }
+
+    // Generate 6-digit OTP
+    const otp = randomInt(100000, 1000000).toString();
+
+    // Hash OTP before storing
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    // Remove previous unverified OTP
+    await this.prisma.passwordResetOtp.deleteMany({
+      where: {
+        userId: user.id,
+        channel,
+        verifiedAt: null,
+      },
+    });
+
+    // Save OTP
+    await this.prisma.passwordResetOtp.create({
+      data: {
+        userId: user.id,
+        channel,
+        identifier,
+        otpHash,
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    // Send OTP according to channel
+    if (channel === OtpChannel.EMAIL) {
+      await this.mailService.sendPasswordResetOtp(user.email, otp);
+    }
+
+    if (channel === OtpChannel.SMS) {
+      await this.smsService.sendPasswordResetOtp(user.phone!, otp);
+    }
+
+    return {
+      message: 'If the account exists, an OTP has been sent.',
+    };
+  }
+
+  // Verify Password Reset
+  async verifyPasswordReset(dto: VerifyPasswordResetDto) {
+    const { identifier, channel, otp } = dto;
+
+    const resetOtp = await this.prisma.passwordResetOtp.findFirst({
+      where: {
+        identifier,
+        channel,
+        verifiedAt: null,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (!resetOtp) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+
+    if (resetOtp.expiresAt < new Date()) {
+      throw new BadRequestException('OTP has expired');
+    }
+
+    if (resetOtp.attempts >= 5) {
+      throw new BadRequestException('Too many OTP attempts');
+    }
+
+    const isValid = await bcrypt.compare(otp, resetOtp.otpHash);
+
+    if (!isValid) {
+      await this.prisma.passwordResetOtp.update({
+        where: {
+          id: resetOtp.id,
+        },
+        data: {
+          attempts: {
+            increment: 1,
+          },
+        },
+      });
+
+      throw new BadRequestException('Invalid OTP');
+    }
+
+    // Generate reset token
+    const resetToken = randomUUID();
+
+    // Store only hashed reset token
+    const resetTokenHash = await bcrypt.hash(resetToken, 12);
+
+    await this.prisma.passwordResetOtp.update({
+      where: {
+        id: resetOtp.id,
+      },
+      data: {
+        verifiedAt: new Date(),
+
+        resetTokenHash,
+
+        resetTokenExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+
+    return {
+      message: 'OTP verified successfully',
+      resetToken,
+    };
+  }
+
+  // reset password
+  async resetPassword(dto: ResetPasswordDto) {
+    const { resetToken, newPassword } = dto;
+
+    const resetRecords = await this.prisma.passwordResetOtp.findMany({
+      where: {
+        verifiedAt: {
+          not: null,
+        },
+        resetTokenHash: {
+          not: null,
+        },
+        resetTokenExpiresAt: {
+          gt: new Date(),
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    let resetRecord: (typeof resetRecords)[number] | null = null;
+
+    for (const record of resetRecords) {
+      if (!record.resetTokenHash) {
+        continue;
+      }
+
+      const isValid = await bcrypt.compare(resetToken, record.resetTokenHash);
+
+      if (isValid) {
+        resetRecord = record;
+        break;
+      }
+    }
+
+    if (!resetRecord) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: {
+          id: resetRecord.userId,
+        },
+        data: {
+          password: hashedPassword,
+        },
+      }),
+
+      this.prisma.passwordResetOtp.update({
+        where: {
+          id: resetRecord.id,
+        },
+        data: {
+          resetTokenHash: null,
+          resetTokenExpiresAt: null,
+        },
+      }),
+    ]);
+
+    return {
+      message: 'Password reset successfully',
     };
   }
 }

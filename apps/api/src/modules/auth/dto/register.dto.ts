@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MinLength,
 } from 'class-validator';
 
@@ -11,6 +12,13 @@ import {
 export class RegisterDto {
   @IsEmail()
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[6-9]\d{9}$/, {
+    message: 'Please enter a valid Indian mobile number',
+  })
+  phone?: string;
 
   @IsString()
   @MinLength(8)

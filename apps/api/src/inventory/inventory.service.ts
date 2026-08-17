@@ -436,4 +436,73 @@ export class InventoryService {
       },
     };
   }
+
+  // Confirm reserved stock after successful payment
+  async confirmReservedStock(
+    productId: string,
+    dto: AdjustStockDto,
+    note?: string,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.$executeRaw`
+      UPDATE "Inventory"
+      SET
+        "quantity" = "quantity" - ${dto.quantity},
+        "reservedQuantity" = "reservedQuantity" - ${dto.quantity},
+        "updatedAt" = NOW()
+      WHERE
+        "productId" = ${productId}
+        AND "reservedQuantity" >= ${dto.quantity}
+        AND "quantity" >= ${dto.quantity}
+    `;
+
+      if (updated === 0) {
+        const inventory = await tx.inventory.findUnique({
+          where: {
+            productId,
+          },
+        });
+
+        if (!inventory) {
+          throw new NotFoundException('Inventory not found');
+        }
+
+        throw new ConflictException('Insufficient reserved stock to confirm');
+      }
+
+      const inventory = await tx.inventory.findUnique({
+        where: {
+          productId,
+        },
+      });
+
+      if (!inventory) {
+        throw new NotFoundException('Inventory not found');
+      }
+
+      await tx.inventoryMovement.create({
+        data: {
+          inventoryId: inventory.id,
+          type: InventoryMovementType.OUT,
+          quantity: dto.quantity,
+          note: note ?? 'Reserved stock confirmed',
+        },
+      });
+    });
+
+    const inventory = await this.prisma.inventory.findUnique({
+      where: {
+        productId,
+      },
+      include: {
+        product: true,
+      },
+    });
+
+    if (!inventory) {
+      throw new NotFoundException('Inventory not found');
+    }
+
+    return this.formatInventory(inventory);
+  }
 }
