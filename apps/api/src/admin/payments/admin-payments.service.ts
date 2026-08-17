@@ -445,6 +445,23 @@ export class AdminPaymentsService {
       },
     });
 
+    // ----------------------------------------------------
+    // Update approved refund request
+    // ----------------------------------------------------
+
+    if (refund.status === 'PROCESSED') {
+      await this.prisma.refundRequest.updateMany({
+        where: {
+          orderId: payment.orderId,
+          status: 'APPROVED',
+        },
+        data: {
+          status: 'PROCESSED',
+          processedAt: new Date(),
+        },
+      });
+    }
+
     /*
      * ----------------------------------------------------
      * 8. Calculate total refunded amount
@@ -462,14 +479,27 @@ export class AdminPaymentsService {
     let paymentStatus: 'SUCCESS' | 'REFUNDED' = payment.status;
 
     if (newTotalRefunded >= paymentAmount && refund.status === 'PROCESSED') {
-      await this.prisma.payment.update({
-        where: {
-          id: payment.id,
-        },
-        data: {
-          status: 'REFUNDED',
-        },
-      });
+      await this.prisma.$transaction([
+        this.prisma.payment.update({
+          where: {
+            id: payment.id,
+          },
+          data: {
+            status: 'REFUNDED',
+          },
+        }),
+
+        this.prisma.refundRequest.updateMany({
+          where: {
+            orderId: payment.orderId,
+            status: 'APPROVED',
+          },
+          data: {
+            status: 'PROCESSED',
+            processedAt: new Date(),
+          },
+        }),
+      ]);
 
       paymentStatus = 'REFUNDED';
     }

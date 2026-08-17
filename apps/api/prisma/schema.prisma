@@ -25,6 +25,8 @@ model User {
   orders            Order[]
   addresses         Address[]
   passwordResetOtps PasswordResetOtp[]
+
+  refundRequests RefundRequest[]
 }
 
 model Role {
@@ -240,6 +242,8 @@ model Order {
   items           OrderItem[]
   payment         Payment?
   shippingAddress OrderAddress?
+
+  refundRequests RefundRequest[]
 }
 
 model OrderItem {
@@ -369,4 +373,38 @@ model OrderAddress {
   country      String
 
   createdAt DateTime @default(now())
+}
+
+model RefundRequest {
+  id String @id @default(cuid())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  reason String?
+
+  status RefundRequestStatus @default(PENDING)
+
+  adminReason String?
+
+  reviewedAt  DateTime?
+  processedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+}
+
+enum RefundRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSED
+  CANCELLED
 }
