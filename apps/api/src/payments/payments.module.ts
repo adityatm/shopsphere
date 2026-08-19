@@ -7,9 +7,10 @@ import { PaymentsWebhookController } from './payments-webhook.controller';
 import { PaymentsWebhookService } from './payments-webhook.service';
 
 import { PrismaModule } from '../prisma/prisma.module';
+import { RazorpayModule } from '../integrations/razorpay/razorpay.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RazorpayModule],
 
   controllers: [PaymentsController, PaymentsWebhookController],
 

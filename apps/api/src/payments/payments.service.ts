@@ -3,31 +3,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import Razorpay from 'razorpay';
+
 import * as crypto from 'crypto';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { Prisma } from '@prisma/client';
+import { RazorpayService } from '../integrations/razorpay/razorpay.service';
 
 @Injectable()
 export class PaymentsService {
-  private readonly razorpay: Razorpay;
+  constructor(
+    private readonly prisma: PrismaService,
 
-  constructor(private readonly prisma: PrismaService) {
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    if (!keyId || !keySecret) {
-      throw new Error('Razorpay credentials are not configured');
-    }
-
-    this.razorpay = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret,
-    });
-  }
+    private readonly razorpayService: RazorpayService,
+  ) {}
 
   // ============================================================
   // CREATE RAZORPAY PAYMENT ORDER
@@ -75,7 +66,7 @@ export class PaymentsService {
       };
     }
 
-    const razorpayOrder = await this.razorpay.orders.create({
+    const razorpayOrder = await this.razorpayService.client.orders.create({
       amount: Math.round(Number(order.totalAmount) * 100),
       currency: 'INR',
       receipt: order.id,
@@ -240,7 +231,7 @@ export class PaymentsService {
     let razorpayPayment;
 
     try {
-      razorpayPayment = await this.razorpay.payments.fetch(
+      razorpayPayment = await this.razorpayService.client.payments.fetch(
         dto.razorpayPaymentId,
       );
     } catch (error) {

@@ -15,8 +15,13 @@ model User {
   lastName  String?
   isActive  Boolean @default(true)
 
+  googleId   String? @unique
+  facebookId String? @unique
+
   roleId       String?
   roleRelation Role?   @relation(fields: [roleId], references: [id])
+
+  oauthAccounts OAuthAccount[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -407,4 +412,23 @@ enum RefundRequestStatus {
   REJECTED
   PROCESSED
   CANCELLED
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+model OAuthAccount {
+  id                String        @id @default(cuid())
+  provider          OAuthProvider
+  providerAccountId String
+  userId            String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@unique([provider, userId])
 }

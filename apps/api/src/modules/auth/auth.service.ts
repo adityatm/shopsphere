@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -292,6 +296,98 @@ export class AuthService {
 
     return {
       message: 'Password reset successfully',
+    };
+  }
+
+  async googleLogin(googleUser: {
+    googleId: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    picture?: string;
+  }) {
+    const { googleId, email, firstName, lastName } = googleUser;
+
+    // 1. Check if Google account is already linked
+    const existingOAuthAccount = await this.prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerAccountId: {
+          provider: 'GOOGLE',
+          providerAccountId: googleId,
+        },
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (existingOAuthAccount) {
+      const user = existingOAuthAccount.user;
+
+      if (!user.isActive) {
+        throw new UnauthorizedException('User account is inactive');
+      }
+
+      const accessToken = await this.generateAccessToken(user);
+
+      return {
+        message: 'Google login successful',
+        accessToken,
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        },
+      };
+    }
+
+    // 2. Check if user already exists with same email
+    let user = await this.prisma.user.findUnique({
+      where: {
+        email,
+      },
+    });
+
+    // 3. Create new user if email doesn't exist
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          password: '',
+          firstName: firstName || '',
+          lastName: lastName || null,
+          isActive: true,
+        },
+      });
+    }
+
+    // 4. Check user status
+    if (!user.isActive) {
+      throw new UnauthorizedException('User account is inactive');
+    }
+
+    // 5. Link Google account
+    await this.prisma.oAuthAccount.create({
+      data: {
+        provider: 'GOOGLE',
+        providerAccountId: googleId,
+        userId: user.id,
+      },
+    });
+
+    // 6. Generate ShopSphere JWT
+    const accessToken = await this.generateAccessToken(user);
+
+    return {
+      message: 'Google login successful',
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      },
     };
   }
 }

@@ -6,10 +6,14 @@ import {
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReviewRefundRequestDto } from './dto/review-refund-request.dto';
+import { RazorpayService } from '../../integrations/razorpay/razorpay.service';
 
 @Injectable()
 export class AdminRefundRequestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly razorpayService: RazorpayService,
+  ) {}
 
   // ============================================================
   // GET ALL REFUND REQUESTS
@@ -165,6 +169,143 @@ export class AdminRefundRequestsService {
     return {
       message: 'Refund request approved',
       refundRequest: updatedRequest,
+    };
+  }
+
+  async processRefund(refundRequestId: string) {
+    // 1. Find refund request
+    const refundRequest = await this.prisma.refundRequest.findUnique({
+      where: {
+        id: refundRequestId,
+      },
+      include: {
+        order: {
+          include: {
+            payment: {
+              include: {
+                refunds: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!refundRequest) {
+      throw new NotFoundException('Refund request not found');
+    }
+
+    // 2. Request must be approved
+    if (refundRequest.status !== 'APPROVED') {
+      throw new BadRequestException(
+        `Refund request must be APPROVED. Current status: ${refundRequest.status}`,
+      );
+    }
+
+    // 3. Payment must exist
+    const payment = refundRequest.order.payment;
+
+    if (!payment) {
+      throw new NotFoundException('Payment not found for this order');
+    }
+
+    // 4. Payment must be successful
+    if (payment.status !== 'SUCCESS') {
+      throw new BadRequestException(
+        `Payment cannot be refunded. Current status: ${payment.status}`,
+      );
+    }
+
+    // 5. Razorpay payment ID required
+    if (!payment.razorpayPaymentId) {
+      throw new BadRequestException('Razorpay payment ID is missing');
+    }
+
+    // 6. Prevent duplicate refund
+    const existingProcessedRefund = payment.refunds.find(
+      (refund) => refund.status === 'PROCESSED',
+    );
+
+    if (existingProcessedRefund) {
+      throw new BadRequestException('Payment has already been refunded');
+    }
+
+    // 7. Calculate refund amount
+    const refundAmount = Number(payment.amount);
+
+    if (refundAmount <= 0) {
+      throw new BadRequestException('Invalid refund amount');
+    }
+
+    // 8. Create Razorpay refund
+    let razorpayRefund;
+
+    try {
+      razorpayRefund = await this.razorpayService.client.payments.refund(
+        payment.razorpayPaymentId,
+        {
+          amount: Math.round(refundAmount * 100),
+          speed: 'normal',
+        },
+      );
+    } catch (error) {
+      console.error('Razorpay refund failed:', error);
+
+      throw new BadRequestException('Unable to process refund with Razorpay');
+    }
+
+    // 9. Save refund in database
+    const result = await this.prisma.$transaction(async (tx) => {
+      const refund = await tx.refund.create({
+        data: {
+          paymentId: payment.id,
+          amount: refundAmount,
+          status:
+            razorpayRefund.status === 'processed' ? 'PROCESSED' : 'PENDING',
+          razorpayRefundId: razorpayRefund.id,
+          receipt: razorpayRefund.receipt ?? null,
+          reason: refundRequest.reason ?? null,
+        },
+      });
+
+      let updatedPayment = payment;
+
+      if (razorpayRefund.status === 'processed') {
+        await tx.payment.update({
+          where: {
+            id: payment.id,
+          },
+          data: {
+            status: 'REFUNDED',
+          },
+        });
+
+        updatedPayment = {
+          ...payment,
+          status: 'REFUNDED',
+        };
+
+        await tx.refundRequest.update({
+          where: {
+            id: refundRequest.id,
+          },
+          data: {
+            status: 'PROCESSED',
+            processedAt: new Date(),
+          },
+        });
+      }
+
+      return {
+        refund,
+        payment: updatedPayment,
+      };
+    });
+
+    return {
+      message: 'Refund processed successfully',
+      refund: result.refund,
+      payment: result.payment,
     };
   }
 

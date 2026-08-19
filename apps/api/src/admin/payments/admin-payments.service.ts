@@ -8,26 +8,16 @@ import { AdminPaymentQueryDto } from '../../payments/dto/admin-payment-query.dto
 import { PrismaService } from '../../prisma/prisma.service';
 
 import { CreateRefundDto } from './dto/create-refund.dto';
-import Razorpay from 'razorpay';
+
 import { randomUUID } from 'crypto';
+import { RazorpayService } from '../../integrations/razorpay/razorpay.service';
 
 @Injectable()
 export class AdminPaymentsService {
-  private readonly razorpay: Razorpay;
-
-  constructor(private readonly prisma: PrismaService) {
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    if (!keyId || !keySecret) {
-      throw new Error('Razorpay credentials are not configured');
-    }
-
-    this.razorpay = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret,
-    });
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly razorpayService: RazorpayService,
+  ) {}
 
   async findAll(dto: AdminPaymentQueryDto) {
     const page = Math.max(Number(dto.page) || 1, 1);
@@ -287,7 +277,7 @@ export class AdminPaymentsService {
     let razorpayPayment: any;
 
     try {
-      razorpayPayment = await this.razorpay.payments.fetch(
+      razorpayPayment = await this.razorpayService.fetchPayment(
         payment.razorpayPaymentId,
       );
     } catch (error: any) {

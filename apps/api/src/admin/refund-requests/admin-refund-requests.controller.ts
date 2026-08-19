@@ -6,6 +6,7 @@ import {
   Query,
   Param,
   UseGuards,
+  Post,
 } from '@nestjs/common';
 
 import { AdminRefundRequestsService } from './admin-refund-requests.service';
@@ -47,5 +48,11 @@ export class AdminRefundRequestsController {
   @Permissions('payments:refund')
   syncProcessed(@Param('id') id: string) {
     return this.refundRequestsService.syncProcessed(id);
+  }
+
+  @Post(':id/process')
+  @Permissions('payments:refund')
+  processRefund(@Param('id') id: string) {
+    return this.refundRequestsService.processRefund(id);
   }
 }

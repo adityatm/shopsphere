@@ -20,15 +20,6 @@ import { MailService } from './mail.service';
         const password = configService.get<string>('MAIL_PASSWORD');
         const from = configService.get<string>('MAIL_FROM');
 
-        console.log('========== MAIL CONFIG ==========');
-        console.log({
-          host,
-          port,
-          user,
-          hasPassword: !!password,
-          from,
-        });
-
         return {
           transport: {
             host,

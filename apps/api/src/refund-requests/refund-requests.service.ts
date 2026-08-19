@@ -56,10 +56,7 @@ export class RefundRequestsService {
     // 4. Payment must be successful
     // ----------------------------------------------------------
 
-    if (
-      order.payment.status !== 'SUCCESS' &&
-      order.payment.status !== 'REFUNDED'
-    ) {
+    if (order.payment.status !== 'SUCCESS') {
       throw new BadRequestException(
         'Refund cannot be requested for this payment',
       );
