@@ -1,0 +1,60 @@
+.sidebar {
+  width: 250px;
+  min-height: 100vh;
+  padding: 24px 16px;
+
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-right: 1px solid var(--color-border);
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.logo {
+  margin-bottom: 32px;
+
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+
+  min-height: 44px;
+  padding: 10px 14px;
+
+  border-radius: var(--radius-md);
+
+  color: var(--color-text-secondary);
+  text-decoration: none;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.navItem:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.active {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.active:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-bg);
+}

@@ -1,0 +1,961 @@
+.dashboard {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   PAGE HEADER
+============================================================ */
+
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-size: clamp(26px, 3vw, 34px);
+    line-height: 1.15;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    margin: 8px 0 0;
+
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+/* ============================================================
+   BUTTONS
+============================================================ */
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  height: 42px;
+  padding: 0 16px;
+
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  background: var(--primary);
+  color: #fff;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    transform var(--transition),
+    opacity var(--transition),
+    box-shadow var(--transition);
+
+  &:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.textButton {
+  border: 0;
+  background: transparent;
+
+  color: var(--primary);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ============================================================
+   STATS
+============================================================ */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.statCard {
+  min-height: 145px;
+  padding: 20px;
+
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+
+  box-shadow: var(--shadow-sm);
+
+  transition:
+    border-color var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition);
+
+  &:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.statTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statIcon {
+  width: 40px;
+  height: 40px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 10px;
+
+  background: var(--surface);
+  color: var(--primary);
+
+  svg {
+    font-size: 21px;
+  }
+}
+
+.statContent {
+  margin-top: 20px;
+
+  span {
+    display: block;
+
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  strong {
+    display: block;
+
+    margin-top: 5px;
+
+    color: var(--text-primary);
+
+    font-size: 23px;
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ============================================================
+   COMMON CARD
+============================================================ */
+
+.card {
+  min-width: 0;
+
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 20px 20px 0;
+
+  h2 {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 5px 0 0;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  select {
+    height: 34px;
+    padding: 0 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--surface);
+    color: var(--text-secondary);
+
+    font-size: 11px;
+
+    outline: none;
+  }
+}
+
+/* ============================================================
+   MAIN GRID
+============================================================ */
+
+.mainGrid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.7fr)
+    minmax(320px, 1fr);
+
+  gap: 16px;
+
+  margin-bottom: 16px;
+}
+
+/* ============================================================
+   SALES OVERVIEW
+============================================================ */
+
+.salesCard {
+  min-height: 350px;
+}
+
+.chart {
+  padding: 24px 20px 20px;
+}
+
+.chartValue {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  strong {
+    color: var(--text-primary);
+
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 750;
+  }
+
+  span {
+    padding: 4px 7px;
+
+    border-radius: 5px;
+
+    background: rgba(22, 163, 74, 0.1);
+    color: #16a34a;
+
+    font-size: 10px;
+    font-weight: 700;
+  }
+}
+
+/* ============================================================
+   SALES BAR CHART
+============================================================ */
+
+.chartArea {
+  width: 100%;
+  height: 240px;
+
+  display: flex;
+  align-items: flex-end;
+
+  gap: 16px;
+
+  margin-top: 20px;
+  padding: 24px 0 0;
+
+  border-bottom: 1px solid var(--border);
+
+  background: linear-gradient(
+    to bottom,
+    transparent 24%,
+    var(--border) 25%,
+    transparent 25.5%,
+    transparent 49%,
+    var(--border) 50%,
+    transparent 50.5%,
+    transparent 74%,
+    var(--border) 75%,
+    transparent 75.5%
+  );
+}
+
+.chartBarWrapper {
+  flex: 1;
+
+  min-width: 0;
+  height: 200px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 8px;
+}
+
+.chartBar {
+  width: 100%;
+  max-width: 52px;
+
+  min-height: 8px;
+
+  border-radius: 8px 8px 2px 2px;
+
+  background: var(--primary);
+
+  transition:
+    height 0.3s ease,
+    opacity 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    opacity: 0.8;
+    transform: translateY(-2px);
+  }
+}
+
+.chartBarValue {
+  max-width: 70px;
+
+  overflow: hidden;
+
+  color: var(--text-muted);
+
+  font-size: 9px;
+  line-height: 1.2;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chartLabels {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: 10px;
+
+  color: var(--text-muted);
+
+  font-size: 10px;
+
+  span {
+    flex: 1;
+
+    text-align: center;
+  }
+}
+
+/* ============================================================
+   LOW STOCK
+============================================================ */
+
+.stockCard {
+  min-height: 350px;
+}
+
+.warningIcon {
+  color: #f59e0b;
+
+  font-size: 20px !important;
+}
+
+.stockList {
+  padding: 16px 20px 20px;
+}
+
+.stockItem {
+  display: flex;
+  align-items: center;
+
+  gap: 11px;
+
+  padding: 12px 0;
+
+  border-bottom: 1px solid var(--border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  > div:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+  }
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    overflow: hidden;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    margin-top: 3px;
+
+    color: #f59e0b;
+
+    font-size: 10px;
+  }
+
+  button {
+    flex-shrink: 0;
+
+    padding: 5px 8px;
+
+    border: 0;
+    border-radius: 6px;
+
+    background: var(--surface);
+    color: var(--text-secondary);
+
+    font-size: 10px;
+
+    cursor: pointer;
+
+    transition:
+      background var(--transition),
+      color var(--transition);
+
+    &:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+  }
+}
+
+.productPlaceholder {
+  width: 36px;
+  height: 36px;
+
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 8px;
+
+  background: var(--surface);
+  color: var(--text-muted);
+
+  svg {
+    font-size: 18px;
+  }
+}
+
+/* ============================================================
+   BOTTOM GRID
+============================================================ */
+
+.bottomGrid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.7fr)
+    minmax(320px, 1fr);
+
+  gap: 16px;
+}
+
+/* ============================================================
+   RECENT ORDERS
+============================================================ */
+
+.ordersCard {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tableWrapper {
+  width: 100%;
+
+  overflow-x: auto;
+
+  margin-top: 16px;
+
+  scrollbar-width: thin;
+
+  table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 13px 20px;
+
+      border-top: 1px solid var(--border);
+
+      text-align: left;
+
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--text-muted);
+
+      font-size: 10px;
+      font-weight: 600;
+
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      color: var(--text-secondary);
+
+      font-size: 11px;
+    }
+
+    td strong {
+      color: var(--text-primary);
+
+      font-weight: 600;
+    }
+
+    tbody tr {
+      transition: background var(--transition);
+
+      &:hover {
+        background: var(--surface);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   ORDER STATUS
+============================================================ */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 5px 8px;
+
+  border-radius: 6px;
+
+  font-size: 9px;
+  font-weight: 700;
+
+  &.delivered {
+    background: rgba(22, 163, 74, 0.1);
+    color: #16a34a;
+  }
+
+  &.processing,
+  &.shipped {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+  }
+
+  &.confirmed {
+    background: rgba(22, 163, 74, 0.1);
+    color: #16a34a;
+  }
+
+  &.pending {
+    background: rgba(245, 158, 11, 0.1);
+    color: #d97706;
+  }
+
+  &.cancelled {
+    background: rgba(220, 38, 38, 0.1);
+    color: #dc2626;
+  }
+}
+
+/* ============================================================
+   INVENTORY
+============================================================ */
+
+.productsCard {
+  min-width: 0;
+}
+
+.productList {
+  padding: 10px 20px 20px;
+}
+
+.productItem {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 13px 0;
+
+  border-bottom: 1px solid var(--border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  > strong {
+    margin-left: auto;
+
+    color: var(--text-primary);
+
+    font-size: 11px;
+    font-weight: 700;
+
+    white-space: nowrap;
+  }
+}
+
+.productRank {
+  width: 27px;
+  height: 27px;
+
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 7px;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.productInfo {
+  min-width: 0;
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    overflow: hidden;
+
+    color: var(--text-primary);
+
+    font-size: 11px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    margin-top: 3px;
+
+    color: var(--text-muted);
+
+    font-size: 9px;
+  }
+}
+
+/* ============================================================
+   EMPTY / LOADING / ERROR
+============================================================ */
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 100px;
+
+  padding: 20px;
+
+  color: var(--text-muted);
+
+  font-size: 12px;
+
+  text-align: center;
+}
+
+.loadingState {
+  min-height: 400px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--text-muted);
+
+  font-size: 14px;
+}
+
+.errorState {
+  min-height: 300px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  padding: 40px;
+
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+
+  text-align: center;
+
+  h2 {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-size: 18px;
+  }
+
+  p {
+    max-width: 500px;
+
+    margin: 8px 0 20px;
+
+    color: var(--text-muted);
+
+    font-size: 12px;
+  }
+}
+
+/* ============================================================
+   TABLET
+============================================================ */
+
+@media (max-width: 1100px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mainGrid,
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   SMALL TABLET
+============================================================ */
+
+@media (max-width: 800px) {
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .primaryButton {
+    width: auto;
+  }
+
+  .chartArea {
+    gap: 10px;
+  }
+
+  .chartBarValue {
+    max-width: 50px;
+    font-size: 8px;
+  }
+}
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media (max-width: 600px) {
+  .dashboard {
+    width: 100%;
+  }
+
+  .pageHeader {
+    gap: 16px;
+    margin-bottom: 20px;
+
+    h1 {
+      font-size: 26px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .primaryButton {
+    width: 100%;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+
+    gap: 12px;
+  }
+
+  .statCard {
+    min-height: 125px;
+    padding: 16px;
+  }
+
+  .statContent {
+    margin-top: 16px;
+
+    strong {
+      font-size: 21px;
+    }
+  }
+
+  .mainGrid,
+  .bottomGrid {
+    gap: 12px;
+  }
+
+  .cardHeader {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .chart {
+    padding: 20px 16px 16px;
+  }
+
+  .chartValue {
+    strong {
+      font-size: 22px;
+    }
+  }
+
+  .chartArea {
+    height: 220px;
+
+    min-height: 220px;
+
+    gap: 8px;
+
+    overflow-x: auto;
+
+    padding-top: 20px;
+  }
+
+  .chartBarWrapper {
+    min-width: 38px;
+    height: 180px;
+  }
+
+  .chartBar {
+    max-width: 38px;
+  }
+
+  .chartBarValue {
+    display: none;
+  }
+
+  .chartLabels {
+    gap: 8px;
+
+    span {
+      font-size: 9px;
+    }
+  }
+
+  .stockList,
+  .productList {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .tableWrapper {
+    table {
+      min-width: 680px;
+    }
+  }
+
+  .errorState {
+    min-height: 250px;
+
+    padding: 24px;
+  }
+}
+
+/* ============================================================
+   VERY SMALL MOBILE
+============================================================ */
+
+@media (max-width: 400px) {
+  .chartArea {
+    gap: 6px;
+  }
+
+  .chartBarWrapper {
+    min-width: 32px;
+  }
+
+  .chartBar {
+    max-width: 32px;
+  }
+
+  .stockItem {
+    gap: 8px;
+
+    button {
+      padding: 5px 6px;
+    }
+  }
+}

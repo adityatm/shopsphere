@@ -35,6 +35,123 @@ export class AuthService {
     });
   }
 
+  private async authenticateUser(dto: LoginDto) {
+    const user = await this.usersService.findByEmail(dto.email);
+
+    if (!user) {
+      throw new BadRequestException('Invalid email or password');
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+
+    if (!isPasswordValid) {
+      throw new BadRequestException('Invalid email or password');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    const userWithRole = await this.prisma.user.findUnique({
+      where: {
+        id: user.id,
+      },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+
+        roleRelation: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+
+            rolePermissions: {
+              select: {
+                permission: {
+                  select: {
+                    id: true,
+                    name: true,
+                    description: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!userWithRole) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return {
+      id: userWithRole.id,
+      email: userWithRole.email,
+      firstName: userWithRole.firstName,
+      lastName: userWithRole.lastName,
+
+      role: userWithRole.roleRelation
+        ? {
+            id: userWithRole.roleRelation.id,
+            name: userWithRole.roleRelation.name,
+            description: userWithRole.roleRelation.description,
+          }
+        : null,
+
+      permissions:
+        userWithRole.roleRelation?.rolePermissions.map(
+          (item) => item.permission.name,
+        ) ?? [],
+    };
+  }
+
+  async adminLogin(dto: LoginDto) {
+    const user = await this.authenticateUser(dto);
+
+    const adminPermissions = [
+      'dashboard:read',
+      'product:create',
+      'product:read',
+      'product:update',
+      'product:delete',
+      'category:create',
+      'category:read',
+      'category:update',
+      'category:delete',
+      'order:read',
+      'order:update',
+      'order:cancel',
+      'inventory:read',
+      'inventory:update',
+      'user:read',
+      'user:update',
+      'payments:read',
+      'payments:refund',
+    ];
+
+    const hasAdminAccess = user.permissions.some((permission) =>
+      adminPermissions.includes(permission),
+    );
+
+    if (!hasAdminAccess) {
+      throw new UnauthorizedException(
+        'You do not have permission to access the admin panel',
+      );
+    }
+
+    const accessToken = await this.generateAccessToken(user);
+
+    return {
+      message: 'Admin login successful',
+      accessToken,
+      user,
+    };
+  }
+
   // Register a new user
   async register(dto: RegisterDto) {
     const existingUser = await this.usersService.findByEmail(dto.email);
@@ -70,24 +187,86 @@ export class AuthService {
   }
 
   // Login an existing user
+  // Login an existing user
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmail(dto.email);
+
     if (!user) {
       throw new BadRequestException('Invalid email or password');
     }
+
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+
     if (!isPasswordValid) {
       throw new BadRequestException('Invalid email or password');
     }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
     const accessToken = await this.generateAccessToken(user);
+
+    // Fetch complete role + permissions
+    const userWithRole = await this.prisma.user.findUnique({
+      where: {
+        id: user.id,
+      },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+
+        roleRelation: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+
+            rolePermissions: {
+              select: {
+                permission: {
+                  select: {
+                    id: true,
+                    name: true,
+                    description: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!userWithRole) {
+      throw new UnauthorizedException('User not found');
+    }
+
     return {
       message: 'Login successful',
+
       accessToken,
+
       user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        id: userWithRole.id,
+        email: userWithRole.email,
+        firstName: userWithRole.firstName,
+        lastName: userWithRole.lastName,
+
+        role: userWithRole.roleRelation
+          ? {
+              id: userWithRole.roleRelation.id,
+              name: userWithRole.roleRelation.name,
+              description: userWithRole.roleRelation.description,
+            }
+          : null,
+
+        permissions:
+          userWithRole.roleRelation?.rolePermissions.map(
+            (item) => item.permission.name,
+          ) ?? [],
       },
     };
   }

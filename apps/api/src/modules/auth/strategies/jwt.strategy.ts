@@ -7,8 +7,20 @@ import { PrismaService } from '../../../prisma/prisma.service';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private readonly prisma: PrismaService) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: (request) => {
+        let token = ExtractJwt.fromAuthHeaderAsBearerToken()(request);
+
+        if (!token) {
+          token =
+            request.cookies?.adminAccessToken ||
+            request.cookies?.shopAccessToken;
+        }
+
+        return token;
+      },
+
       ignoreExpiration: false,
+
       secretOrKey: process.env.JWT_SECRET || 'shopsphere_super_secret_key',
     });
   }

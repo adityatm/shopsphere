@@ -7,29 +7,38 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+
 import { AuthService } from './auth.service';
+
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { PermissionsGuard } from './guards/permissions.guard';
-import { Permissions } from './decorators/permissions.decorator';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { VerifyPasswordResetDto } from './dto/verify-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PermissionsGuard } from './guards/permissions.guard';
+
+import { Permissions } from './decorators/permissions.decorator';
+
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { AuthGuard } from '@nestjs/passport';
+
 import { Request, Response } from 'express';
+
 import { GoogleUser } from './strategies/google.strategy';
 import { ConfigService } from '@nestjs/config';
 
 type GoogleRequest = Request & {
   user: GoogleUser;
 };
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -38,82 +47,167 @@ export class AuthController {
     private readonly configService: ConfigService,
   ) {}
 
+  // =========================================================
+  // REGISTER
+  // =========================================================
+
   @Post('register')
   @ApiOperation({
     summary: 'Register a new user',
-    description:
-      'Create a new ShopSphere user account using email, password, and personal details.',
   })
   @ApiResponse({
     status: 201,
     description: 'User registered successfully.',
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid request data or validation failed.',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'User with the given email or phone already exists.',
-  })
-  register(@Body() dto: RegisterDto) {
+  async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  // =========================================================
+  // SHOP LOGIN
+  // =========================================================
+
   @Post('login')
   @ApiOperation({
-    summary: 'Login user',
-    description:
-      'Authenticate a user using email and password and return an access token.',
+    summary: 'Shop user login',
   })
   @ApiResponse({
     status: 200,
-    description: 'Login successful.',
+    description: 'Shop login successful.',
   })
   @ApiResponse({
     status: 401,
     description: 'Invalid email or password.',
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid request data.',
-  })
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(dto);
+
+    res.cookie('shopAccessToken', result.accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return {
+      message: result.message,
+      user: result.user,
+    };
   }
 
+  // =========================================================
+  // SHOP LOGOUT
+  // =========================================================
+
+  @Post('logout')
+  @ApiOperation({
+    summary: 'Shop user logout',
+  })
+  async logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie('shopAccessToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    });
+
+    return {
+      message: 'Shop logout successful',
+    };
+  }
+
+  // =========================================================
+  // SHOP PROFILE
+  // =========================================================
+
   @Get('profile')
-  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Get logged-in user profile',
-    description:
-      'Return the profile information of the currently authenticated user.',
+    summary: 'Get shop user profile',
   })
   @ApiResponse({
     status: 200,
-    description: 'User profile returned successfully.',
+    description: 'Shop profile returned successfully.',
   })
   @ApiResponse({
     status: 401,
-    description: 'JWT token is missing or invalid.',
+    description: 'Authentication required.',
   })
   profile(@Req() req: any) {
     return req.user;
   }
 
-  @Get('admin/permission-test')
-  @UseGuards(PermissionsGuard)
-  @Permissions('order:read')
-  @ApiBearerAuth('JWT-auth')
+  // =========================================================
+  // ADMIN LOGIN
+  // =========================================================
+
+  @Post('admin/login')
   @ApiOperation({
-    summary: 'Test order read permission',
-    description:
-      'Verify whether the authenticated user has the order:read permission.',
+    summary: 'Admin login',
   })
   @ApiResponse({
     status: 200,
-    description: 'Permission access granted.',
+    description: 'Admin login successful.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid credentials or no admin access.',
+  })
+  async adminLogin(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.adminLogin(dto);
+
+    res.cookie('adminAccessToken', result.accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return {
+      message: result.message,
+      user: result.user,
+    };
+  }
+
+  // =========================================================
+  // ADMIN LOGOUT
+  // =========================================================
+
+  @Post('admin/logout')
+  @ApiOperation({
+    summary: 'Admin logout',
+  })
+  async adminLogout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie('adminAccessToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    });
+
+    return {
+      message: 'Admin logout successful',
+    };
+  }
+
+  // =========================================================
+  // ADMIN PROFILE
+  // =========================================================
+
+  @Get('admin/profile')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Get admin profile',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Admin profile returned successfully.',
   })
   @ApiResponse({
     status: 401,
@@ -121,88 +215,86 @@ export class AuthController {
   })
   @ApiResponse({
     status: 403,
-    description: 'User does not have the required permission.',
+    description: 'Admin permission required.',
   })
-  permissionTest(@Req() req: any) {
+  adminProfile(@Req() req: any) {
+    return req.user;
+  }
+
+  // =========================================================
+  // ADMIN PERMISSION TEST
+  // =========================================================
+
+  @Get('admin/permission-test')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order:read')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Test admin permission',
+  })
+  async permissionTest(@Req() req: any) {
     return {
       message: 'Permission access granted',
       user: req.user,
     };
   }
 
-  // =========================
+  // =========================================================
   // FORGOT PASSWORD
-  // =========================
+  // =========================================================
+
   @Post('forgot-password')
   @ApiOperation({
     summary: 'Request password reset',
-    description: 'Send a password reset OTP to the registered user email.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Password reset OTP request processed successfully.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid email address.',
   })
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto);
   }
 
-  // =========================
-  // VERIFY PASSWORD RESET OTP
-  // =========================
+  // =========================================================
+  // VERIFY PASSWORD RESET
+  // =========================================================
+
   @Post('verify-password-reset')
   @ApiOperation({
     summary: 'Verify password reset OTP',
-    description: 'Verify the OTP received for password reset.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'OTP verified successfully.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid or expired OTP.',
   })
   async verifyPasswordReset(@Body() dto: VerifyPasswordResetDto) {
     return this.authService.verifyPasswordReset(dto);
   }
 
-  // =========================
+  // =========================================================
   // RESET PASSWORD
-  // =========================
+  // =========================================================
+
   @Post('reset-password')
   @ApiOperation({
-    summary: 'Reset user password',
-    description:
-      'Set a new password after successfully verifying the password reset OTP.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Password reset successfully.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid reset data or expired reset request.',
+    summary: 'Reset password',
   })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
   }
 
+  // =========================================================
+  // GOOGLE LOGIN
+  // =========================================================
+
   @Get('google')
   @UseGuards(AuthGuard('google'))
   googleLogin() {
-    // Google par redirect automatically hoga
+    // Google redirects automatically
   }
+
+  // =========================================================
+  // GOOGLE CALLBACK
+  // =========================================================
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req: GoogleRequest, @Res() res: Response) {
     const result = await this.authService.googleLogin(req.user);
 
-    res.cookie('accessToken', result.accessToken, {
+    res.cookie('shopAccessToken', result.accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
@@ -210,6 +302,7 @@ export class AuthController {
     });
 
     const frontendUrl = this.configService.get<string>('FRONTEND_URL');
-    return res.redirect(`${frontendUrl}/auth/success`);
+
+    return res.redirect(`${frontendUrl}/shop/auth/success`);
   }
 }

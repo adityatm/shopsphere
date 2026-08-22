@@ -11,9 +11,10 @@
     "allowSyntheticDefaultImports": true,
     "target": "ES2023",
     "sourceMap": true,
-    "outDir": "./dist",
+
     "rootDir": "./src",
-    "incremental": true,
+    "outDir": "./dist",
+
     "skipLibCheck": true,
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
@@ -22,5 +23,6 @@
     "noFallthroughCasesInSwitch": false,
     "strictPropertyInitialization": false
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts"]
+
+  "include": ["src/**/*.ts"]
 }

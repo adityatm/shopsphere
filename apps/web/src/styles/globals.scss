@@ -1,0 +1,72 @@
+@use "./scss/abstracts/variables";
+@use "./scss/abstracts/mixins";
+@use "./scss/base/reset";
+@use "./scss/base/typography";
+
+:root {
+  color-scheme: dark;
+
+  --bg-primary: #0b0d10;
+  --bg-secondary: #111419;
+  --bg-tertiary: #171a20;
+
+  --surface: #15181d;
+  --surface-hover: #1c2027;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #f5f7fa;
+  --text-secondary: #a5acb8;
+  --text-muted: #737b88;
+
+  --primary: #635bff;
+  --primary-hover: #7169ff;
+
+  --success: #35c76f;
+  --warning: #f5b942;
+  --danger: #ff5c5c;
+  --info: #42a5ff;
+
+  --sidebar-width: 250px;
+  --sidebar-collapsed-width: 72px;
+  --topbar-height: 72px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --transition: 180ms ease;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-primary: #f6f7f9;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f0f2f5;
+
+  --surface: #ffffff;
+  --surface-hover: #f5f6f8;
+
+  --border: rgba(15, 23, 42, 0.08);
+  --border-hover: rgba(15, 23, 42, 0.14);
+
+  --text-primary: #111827;
+  --text-secondary: #5f6673;
+  --text-muted: #8a919d;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
